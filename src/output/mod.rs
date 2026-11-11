@@ -419,11 +419,25 @@ pub fn create_output_chain_with_override(
 
 /// Run a shell command (for pre/post hooks)
 pub async fn run_hook(command: &str, hook_name: &str) -> Result<(), String> {
+    run_hook_with_transcript(command, hook_name, None).await
+}
+
+/// Like [`run_hook`], but exposes the session's full transcript to the
+/// command as `$VOXTYPE_TRANSCRIPT` (local patch: lets a post_output_command
+/// log dictation even in streaming mode, where post_process never runs).
+pub async fn run_hook_with_transcript(
+    command: &str,
+    hook_name: &str,
+    transcript: Option<&str>,
+) -> Result<(), String> {
     tracing::debug!("Running {} hook: {}", hook_name, command);
 
-    let output = Command::new("sh")
-        .arg("-c")
-        .arg(command)
+    let mut cmd = Command::new("sh");
+    cmd.arg("-c").arg(command);
+    if let Some(t) = transcript {
+        cmd.env("VOXTYPE_TRANSCRIPT", t);
+    }
+    let output = cmd
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()

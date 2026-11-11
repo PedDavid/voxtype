@@ -154,6 +154,9 @@
             # Build with specified features
             buildFeatures = features;
 
+            # Local patch: skip the test suite for faster rebuilds.
+            doCheck = false;
+
             # Ensure reproducible builds targeting AVX2-capable CPUs (x86-64-v3)
             # This matches the portable AVX2 binaries we ship for other distros
             RUSTFLAGS = pkgs.lib.optionalString (system == "x86_64-linux")

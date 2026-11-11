@@ -1601,13 +1601,22 @@ impl Daemon {
             return;
         }
 
+        // Whole-session transcript for the end-of-session post_output hook
+        // (per-segment hook runs don't get it, so a logger sees each
+        // dictation once). Includes any never-finalized trailing partial.
+        let transcript = streaming_session
+            .as_ref()
+            .map(|s| format!("{}{}", s.finalized_text(), s.partial()))
+            .unwrap_or_default();
         *streaming_session = None;
         *streaming_chain = None;
 
         self.play_feedback(SoundEvent::TranscriptionComplete);
 
         if let Some(cmd) = &self.config.output.post_output_command {
-            if let Err(e) = output::run_hook(cmd, "post_output").await {
+            if let Err(e) =
+                output::run_hook_with_transcript(cmd, "post_output", Some(&transcript)).await
+            {
                 tracing::warn!("{}", e);
             }
         }
