@@ -192,7 +192,10 @@ impl StreamingSession {
             None => text,
         };
         if text.is_empty() {
-            self.clear_partial();
+            // The partials were already typed, so they are committed text:
+            // fold them in rather than dropping them (an empty Final would
+            // otherwise leave finalized_text empty for a non-empty dictation).
+            self.finalize_pending_partial();
             return Ok(());
         }
 
@@ -247,7 +250,7 @@ impl StreamingSession {
     /// is a file.
     pub fn commit_segment_silent(&mut self, text: &str) {
         if text.is_empty() {
-            self.clear_partial();
+            self.finalize_pending_partial();
             return;
         }
         let finalized_tail = format!("{}{}", self.partial, text);
